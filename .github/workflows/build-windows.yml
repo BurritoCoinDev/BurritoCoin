@@ -75,7 +75,7 @@ jobs:
             echo "SHA256: $SHA"
             echo '```'
             echo ""
-            echo "Update this hash in \`website/mine-windows.html\` (Step 2) in the"
+            echo "Update this hash in \`website/mine-windows.html#verify\` in the"
             echo "same commit that ships the binary — the page publishes it for"
             echo "download verification, so a mismatch tells users the file is"
             echo "tampered with when it is merely stale."

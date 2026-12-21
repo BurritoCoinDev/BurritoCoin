@@ -16,6 +16,1033 @@ git client. Newest commits at the top.
 
 ---
 
+## `b2a2e88` — docs: hand-over brief for moving the project's AI assistant to ChatGPT
+
+**Date:** 2026-12-18 19:27:02 +0000  
+**Author:** Claude  
+**Full hash:** `b2a2e88411812cdd33d6c2e62a602281c770397f`
+
+The project lead plans to move from Claude to ChatGPT in a few weeks. This
+puts everything the next assistant needs in the repo:
+
+- CHATGPT-HANDOFF.md: one-time brief. Snapshot on 2026-12-18 (chain at
+  11,320, quiet since 2026-12-02; MWEB lock-in at 16,128), how the work has
+  been done, the rules that must carry over, open work, decisions already
+  made, Claude-specific leftovers (three claude/* branches, the GitHub App,
+  connectors), a starter prompt, and a refresh checklist for switch day.
+- AGENTS.md: the old CLAUDE.md made tool-neutral, so Codex reads it
+  directly. Adds a building-and-testing section, the merge-commit rule, and
+  the noreply commit identity. CLAUDE.md now just imports it (@AGENTS.md),
+  so Claude sessions until the switch keep the same instructions.
+- HANDOFF.md: current chain status and who mines; PR #2-#6 table; the
+  Windows release procedure moved here (§8) from the brief; website deploy
+  goes through PRs and branch previews, not a direct push to master.
+
+Corrections found while fact-checking against the repo and the explorer:
+- the abandoned vps-mining wallet's payout address holds ~51,000 BRTO
+  (5,134 block rewards), not ~1,500 (HANDOFF.md, doc/oracle-migration.md);
+- every functional test fails at import on burritocoin_scrypt rather than
+  being skipped;
+- the satoshi leftovers are in sl/hr/lt/de, not fi;
+- plain `git add` on contrib/release/ exits non-zero but does stage tracked
+  files; use `git add -f contrib/release/`;
+- the #verify hash sits under Step 1 of /mine-windows, not Step 2 (also in
+  the Windows build's run summary text);
+- a running node's IBD flag latches to false; only nodes started on a stale
+  tip report true;
+- doc/release-process.md is the inherited Gitian flow, not the one in use.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `273116e` — Merge pull request #6: list the Mine tab sources in the MSVC Qt project; document that the MSVC build doesn't build
+
+**Date:** 2026-11-06 10:34:40 -0600  
+**Author:** BurritoCoinDev  
+**Full hash:** `273116e51b228d9e07a879423c1ddfcfaf354678`
+
+build_msvc: list the Mine tab sources; document that the MSVC build doesn't build
+
+## `1920eef` — build_msvc: document that the MSVC build doesn't build
+
+**Date:** 2026-11-06 16:16:22 +0000  
+**Author:** Claude  
+**Full hash:** `1920eefc23fae460e5b69872a0fc452aad7daf9b`
+
+The Visual Studio project files predate the Litecoin MWEB code BurritoCoin
+inherited and were never ported, so the MSVC build fails before MSBuild
+compiles anything:
+- msvc-autogen.py crashes copying libsecp256k1_config.h into
+  src/secp256k1/, which is now src/secp256k1-zkp;
+- libsecp256k1.vcxproj and common.init.vcxproj still point at
+  src/secp256k1, and lack the zkp modules MWEB needs;
+- there is no libmw project, no libmw include paths, and no fmt in
+  vcpkg.json, so anything including primitives/transaction.h fails;
+- the AppVeyor job that would show this isn't connected.
+
+Say so at the top of build_msvc/README.md: what is missing, what porting
+would take, and that Windows releases use the mingw cross-build. The
+README also no longer claims VS 2017/2019 testing as current. CLAUDE.md
+gets a line so a later session doesn't fix one MSVC symptom (as
+6fa421a's Qt project list did) and assume the build works.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `6fa421a` — build_msvc: add the Mine tab sources to the Qt library project
+
+**Date:** 2026-11-06 15:38:27 +0000  
+**Author:** Claude  
+**Full hash:** `6fa421ac605cc20aa6248998a73a0ac8c69ec7c4`
+
+build_msvc/libburritocoin_qt/libburritocoin_qt.vcxproj is maintained by
+hand (msvc-autogen.py only regenerates the libraries in its `libs` list),
+and it never got the Qt sources added since the fork. So the MSVC build of
+burritocoin-qt, and of test_burritocoin-qt with its mining tests, could not
+link: walletview.cpp alone needs MiningPage.
+
+Diffed mechanically against src/Makefile.qt.include
+(BURRITOCOIN_QT_BASE_CPP, _WINDOWS_CPP, _WALLET_CPP, QT_MOC_CPP, QT_MOC):
+- add sources brandstyle, externalminer, miningmodel, miningpage,
+  miningpower, miningutil and stratumbridge;
+- add moc output for the four with Q_OBJECT: externalminer, miningmodel,
+  miningpage and stratumbridge;
+- drop qt/transactionrecord.cpp and moc_transactionrecord.cpp. Neither
+  file exists in this fork (Litecoin's MWEB changes replaced them), so the
+  project could not have compiled with them listed either.
+The Makefile and the project now list the same Windows sources and moc
+files. Left as they were: burritocoinstrings.cpp (translation strings,
+listed on purpose), the macOS-only mac* moc files, and moc entries for
+headers without Q_OBJECT (moc writes an empty file for those).
+
+stratumjob.cpp and node/miningreadiness.cpp, which the bridge and the
+Mine tab gate need, are in libburritocoin_server. Running
+msvc-autogen.py confirms the generated server project picks them up.
+Qt5Network, which the bridge uses, is already linked. miningpower.cpp's
+Windows calls come from kernel32 and user32, which MSVC links by default.
+
+Untested on Windows: nothing here can run MSBuild, and the repo's AppVeyor
+config isn't connected to CI.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `54f3fcc` — Merge pull request #5: new address per block, close-wallet crash fix, correct backup advice; rebuilt Windows wallet
+
+**Date:** 2026-11-06 09:27:02 -0600  
+**Author:** BurritoCoinDev  
+**Full hash:** `54f3fcc37074024078074b327c823d9f3354ea56`
+
+Mine tab: new address per block, close-wallet crash fix, correct backup advice; rebuilt Windows wallet
+
+## `0652224` — release: Windows wallet with the re-check fixes
+
+**Date:** 2026-11-06 00:38:30 +0000  
+**Author:** Claude  
+**Full hash:** `06522248bd777ae1d05932f1bf0b8b8150e2cc3f`
+
+Republish contrib/release/burritocoin-qt-win64.exe, cross-built from
+21d91a8 by Actions run 42134376589, with its new SHA256 on
+/mine-windows#verify in this same commit. The build was verified: PE32+
+x86-64 GUI, self-reports v0.21.4.0-21d91a8. It carries the per-block
+payout code, the close-wallet crash fix, the corrected encryption dialog
+and encryptwallet text, and the no-seed message. Its compiled-in fixed
+seed is the Oracle node.
+
+The old encryption sentence still appears inside the exe, but only in the
+compiled translation files (69 of 85 locales), keyed to the old English
+text. The code no longer asks for it, so every language shows the new
+English sentence until the next translation sync.
+
+contrib/release/README.md and HANDOFF.md name the new build.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `21d91a8` — qt, docs: tighten the restore FAQ, the no-seed message and a comment
+
+**Date:** 2026-11-06 00:06:23 +0000  
+**Author:** Claude  
+**Full hash:** `21d91a8410faa1dec16351084638b7e0d1257648`
+
+Final review of the re-check fixes:
+- The new FAQ said a rescan "finds the rest" after restoring a backup. That
+  holds for a File -> Backup Wallet copy and for the recovery key, but not
+  for a recovery file: restoring one imports keys into a blank wallet with
+  no seed (importwallet), which can never find later addresses. Say which
+  backups it covers, and point recovery-file users at the recovery key.
+- The FAQ's console commands go to the wallet selected in the Console,
+  which defaults to the first one loaded, not the restored one. Tell users
+  to choose it in the Console's "Wallet:" list.
+- The no-seed Mine tab error suggested "a wallet made with Create Wallet",
+  but Create Wallet can also make blank or watch-only wallets, which are
+  exactly the ones that can't. Name those causes and ask for a wallet that
+  has a recovery key.
+- MiningModel's class comment now describes both mutexes accurately.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `e540861` — docs, build: finish the PR #5 re-check follow-ups
+
+**Date:** 2026-11-05 23:51:49 +0000  
+**Author:** Claude  
+**Full hash:** `e540861521196f951d7650f6b0468697c761854a`
+
+- /mine-windows FAQ: "I restored a backup and some mining rewards are
+  missing". Each block uses a new address, and a restored wallet only
+  looks ~1000 addresses past what its backup knew; a locked encrypted
+  wallet can't look further. The fix is Window -> Console:
+  walletpassphrase (which tops up the keypool) then rescanblockchain
+  (which extends it as it finds used addresses).
+- ci/test/00_setup_env.sh: SDK_URL pointed at the nonexistent
+  burritoco.in/depends-sources too; use bitcoincore.org's, as upstream.
+- depends/Makefile, CLAUDE.md: Bitcoin Core's mirror holds its own
+  packages, not Litecoin additions such as libfmt and libsodium; say so.
+  Stop blaming a specific commit and month for the old fallback. 0f0e209
+  is the rewritten history's root snapshot, so it can't say who changed
+  it or when.
+- HANDOFF.md: "Master tip when written" was still b5bb0e0; set it to
+  a20095b, master when this was written.
+- Makefile.qttest.include: test_burritocoin_qt_clean expanded
+  CLEAN_burritocoin_QT_TEST, a case-mangled name for
+  CLEAN_BURRITOCOIN_QT_TEST, so it never removed the generated moc files.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `a861737` — wallet, qt: stop telling users that encrypting makes old backups useless
+
+**Date:** 2026-11-05 23:19:25 +0000  
+**Author:** Claude  
+**Full hash:** `a861737db3033715858945c0e1c8a0313c83f47a`
+
+In this fork CWallet::EncryptWallet keeps the HD seed (the regeneration is
+commented out for MWEB). But two messages users see right after encrypting
+said the opposite, in the unsafe direction:
+- the Qt dialog: "previous backups of the unencrypted wallet file will
+  become useless as soon as you start using the new, encrypted wallet";
+- the encryptwallet RPC (which the Mac and Linux guides use): "The keypool
+  has been flushed and a new HD seed was generated".
+
+A backup made before encrypting is really an unencrypted copy of the same
+keys, able to spend everything the wallet will ever receive. Believing it
+useless is the reason someone would leave it lying around. Both messages
+now say to make a new backup and delete the old copies, matching the
+corrected mining guides. No test checks either string.
+
+Found by the PR #5 re-check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `4284c87` — qt: fix a crash closing a wallet while it mines, plus re-check follow-ups
+
+**Date:** 2026-11-05 23:09:07 +0000  
+**Author:** Claude  
+**Full hash:** `4284c87f4075bcec8fa5b7c86d63c9c674429a37`
+
+A full re-check of the Mine tab changes found these.
+
+Crash (already on master, reproduced here): closing a wallet while its
+Mine tab was mining crashed the app. The wallet's view is deleted with its
+Mine page. QWidget's destructor deletes the page's children (its labels and
+the MiningModel) before Qt drops the page's connections. ~MiningModel runs
+stop(), which emits hashrateChanged into the half-destroyed page, and
+onHashrate called setText on an already-deleted QLabel (SIGSEGV, 3/3 runs).
+~MiningPage now disconnects and stops its engines first. New test
+closingTheMinePageWhileMiningDoesNotCrash starts the page mining on regtest
+and deletes it; it crashes the test binary without the fix.
+
+External miner that can't be launched (also already on master): on Windows,
+QProcess reports FailedToStart synchronously, inside start(). onMiningError
+only tears down an active run, and startExternal marked the run active
+after start(). So a missing or quarantined miner left the bridge running
+and the tab showing "Mining" at 0 H/s. Mark the run active before
+launching. (On Linux and macOS the error arrives later, so it was fine
+there.)
+
+Smaller:
+- A wallet with no HD seed (restored from a recovery file, or made blank)
+  that has no cached address now gets an accurate error instead of "unlock
+  it first", which can't help it.
+- lockedWalletOutOfKeysKeepsItsAddress never rotated while locked: its one
+  pre-made key went before encryption. Make three, and require at least
+  one locked rotation to a new address.
+- The MiningModel class comment said workers talk only through atomics;
+  mention the payout-script mutex.
+- build_msvc's hand-maintained Qt test project now lists the mining tests.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `66c5f1b` — release: Windows wallet that pays each block to a new address
+
+**Date:** 2026-11-05 18:31:10 +0000  
+**Author:** Claude  
+**Full hash:** `66c5f1b06836a3baac065923130e20ef97398de7`
+
+Republish contrib/release/burritocoin-qt-win64.exe, cross-built from
+574bccc by Actions run 42079978699, with its new SHA256 on
+/mine-windows#verify in this same commit. The build was verified: PE32+
+x86-64 GUI, self-reports v0.21.4.0-574bccc, carries the rotation code, and
+its compiled-in fixed seed is the Oracle node.
+
+/mine-windows "Watch the rewards arrive" says that each block pays a
+different address in the wallet, listed under Window -> Receiving addresses
+as "Mining". It also says that a locked encrypted wallet can only use the
+~1000 addresses it made in advance, until Start Mining asks for the
+passphrase.
+
+Backup advice, all three mining guides. They said encrypting "generates a
+new seed/recovery key", so older backups would miss later addresses. In
+this fork CWallet::EncryptWallet keeps the HD seed (the regeneration is
+commented out for MWEB), so the truth is the opposite and it matters more:
+a pre-encryption backup is an unencrypted key to everything the wallet
+will ever receive. The guides now say to back up again after encrypting
+and delete the older copies; a written-down recovery key stays valid.
+CLAUDE.md records this and the depends mirror fix; HANDOFF and
+contrib/release/README.md name the new build.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `574bccc` — qt: only ask for the passphrase when unlocking can help; check readiness first
+
+**Date:** 2026-11-05 17:59:44 +0000  
+**Author:** Claude  
+**Full hash:** `574bcccb933672c29d48ef92ae78b507814f8abc`
+
+Follow-ups from review of the Start-time unlock prompt:
+
+- Prompt only if canGetAddresses(). A wallet with no HD seed can't make an
+  address even when unlocked; asking for its passphrase was pointless and
+  then failed with "unlock it first". Such a wallet is one made blank and
+  then encrypted, or one restored from a recovery file (importwallet sets
+  no seed). canGetAddresses() reports whether the wallet could generate
+  keys, regardless of the lock.
+- External-miner Start now checks that the node can mine
+  (CaptureNodeHandles) before resolving the payout, as the built-in miner
+  already does. Otherwise a not-yet-synced node asked for the passphrase
+  and then refused to start.
+- The ~1000 pre-made keys limit is a legacy-wallet one; say so.
+
+New test noPassphrasePromptWhenUnlockingCannotHelp: an encrypted, locked
+wallet without an HD seed never emits requireUnlock. It fails with the
+canGetAddresses() check removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `20a5535` — depends: fall back to bitcoincore.org/depends-sources again
+
+**Date:** 2026-11-05 17:57:09 +0000  
+**Author:** Claude  
+**Full hash:** `20a5535e1d9b5b244ac852de226d76d0152aa8fc`
+
+The Windows wallet build broke on 2026-11-05 (Actions runs 42068145486 and
+42075506516): qrencode-3.4.4.tar.bz2 is gone from distfiles.macports.org,
+and from the author's own site too. depends/ is meant to fall back to a
+mirror when a primary URL rots, but a May branding pass (0f0e209) pointed
+FALLBACK_DOWNLOAD_PATH at https://burritoco.in/depends-sources, which has
+never existed. So there was no fallback at all.
+
+Point it back at Bitcoin Core's mirror, which carries the same upstream
+tarballs. It still has qrencode-3.4.4.tar.bz2, and its sha256 matches the
+pin in packages/qrencode.mk (efe5188b...). Every fetch is still verified
+against those pins, so a mirror can't change what is built.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `6ac5f4c` — qt: ask for the passphrase at Start when a locked wallet is out of addresses
+
+**Date:** 2026-11-05 17:31:43 +0000  
+**Author:** Claude  
+**Full hash:** `6ac5f4c17d1f8603b442508701e39c71058e52e1`
+
+The website tells every Windows user to encrypt their wallet, and an
+encrypted wallet starts locked. A locked wallet can only use the ~1000 keys
+it made in advance, and each block now uses one. A solo miner on this chain
+can find up to 576 blocks a day, so after a few days every block quietly
+paid the same address again. That defeats per-block addresses for the
+heaviest miners.
+
+ResolveCoinbaseScript() runs when the user presses Start (it is not on the
+mid-session rotation path). So when minting fails and the wallet is locked,
+it now asks for the passphrase once via WalletModel::requestUnlock(). While
+unlocked, the next getNewDestination tops the keypool back up, and the
+UnlockContext locks the wallet again afterwards. If the prompt is
+cancelled, Start still mines to the last spendable address. Mid-session,
+with nobody at the keyboard, rotation keeps the last address as before.
+
+lockedWalletOutOfKeysKeepsItsAddress now checks both outcomes. With
+nothing answering the unlock request it starts on the last address. With
+the passphrase supplied it starts on a fresh address, and the wallet is
+locked again afterwards.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `9532c41` — qt: test mining with a wallet set up like a real one
+
+**Date:** 2026-11-05 17:29:55 +0000  
+**Author:** Claude  
+**Full hash:** `9532c41c270d06695da249d2650380725bae6c90`
+
+The mining test wallet had the old format and no HD seed, so it handed out
+uncompressed legacy keys, and the bech32 payout the Mine tab asks for was
+never what got tested. Set it up as Create Wallet does (FEATURE_LATEST plus
+SetupGeneration), and check that every payout is a P2WPKH address.
+
+Also turn auto-pause off in the fixture. Clearing the mining settings left
+"pause on battery" at its default, so the built-in miner test would stall
+on a laptop running unplugged.
+
+Test-only; the Windows build from d8b300c is unaffected.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `d8b300c` — qt: keep mining when a locked wallet runs out of fresh addresses
+
+**Date:** 2026-11-05 17:27:20 +0000  
+**Author:** Claude  
+**Full hash:** `d8b300c3a4ee59391d5ff1f5d987bf823c7b59ef`
+
+Review of per-block payout addresses found a regression for encrypted
+wallets left locked. Such a wallet can only hand out the keys it made in
+advance (-keypool, 1000 by default), and each block now uses one. Once they
+ran out, rotation kept mining to the last address as intended, but the
+next Start Mining refused: the cached address was marked used and no new
+one could be minted, so the user was told to unlock the wallet. Builds
+before per-block addresses kept mining to their one address indefinitely.
+ResolveCoinbaseScript() now falls back to the cached address (still
+required to be spendable) when the wallet can't mint a new one.
+
+New Qt tests:
+- payoutAddressIsReusedOnlyUntilABlockPaysIt: an unpaid address survives a
+  restart; after a rotation the new address does; and a cache left by an
+  older build (no payout_unused) is replaced rather than reused.
+- lockedWalletOutOfKeysKeepsItsAddress: an on-disk wallet, encrypted and
+  locked with -keypool=1, rotates until it runs out, then Start still works
+  on the last address. It fails with the fallback removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `f0a61a8` — qt: pay each block the Mine tab finds to a new address
+
+**Date:** 2026-11-05 16:47:47 +0000  
+**Author:** Claude  
+**Full hash:** `f0a61a8c297c3b23d8745e98c7cb717e42bece37`
+
+The Mine tab cached one payout address per wallet and paid every block to
+it, so on the explorer all of one miner's blocks listed the same address.
+Mint a fresh wallet address after every block, as Bitcoin's original
+built-in miner did with its reserve key. It is better privacy, and the
+blocks no longer all read as one payee.
+
+MiningUtil:
+- ResolveCoinbaseScript() reuses the cached address only while
+  "payout_unused" is set. It is set when an address is minted and cleared
+  once a block pays it. Builds before this never set it, so a wallet that
+  mined with one starts on a fresh address.
+- RotateCoinbaseScript() marks the current address used and mints the
+  next. If the wallet can't give one (locked, keypool exhausted), mining
+  carries on with the old address rather than stopping.
+
+Built-in miner: the payout script gets a generation number and a "used"
+flag under a mutex. submitSolved() holds it across ProcessNewBlock, so no
+worker can copy the script between a block connecting and the script
+being marked used. Workers re-check after building a template and wait
+while it is used. The wallet is only touched on the GUI thread
+(rotatePayout, queued from the worker). That thread never blocks on the
+mutex, because ProcessNewBlock can itself wait on the GUI thread to show a
+modal fatal error; it try_locks and retries 10 ms later instead.
+
+Stratum bridge: start() takes an optional rotation callback. After a found
+block it rotates before rebuilding the job for the new tip, all on the GUI
+thread.
+
+Tests: src/qt/test/miningtests.cpp mines 8 regtest blocks with each
+miner. The bridge is fed by a scripted client that submits nonces
+blindly; on regtest about half meet the target. The test checks that every
+block pays a different address the wallet owns. With rotation disabled,
+both tests fail at the second block. They pass 5/5 runs, in about a
+second.
+
+test_main.cpp now sets onboarding/done after AppTests. AppTests resets the
+GUI settings, and the window it leaves open shows the first-run welcome
+dialog modally 600 ms later; headless, nothing closes it, so whichever test
+next ran the event loop hung. That is also why WalletTests and
+AddressBookTests never finished in headless runs. They now pass.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `a20095b` — Merge pull request #4: fix the Mine tab on a quiet chain, republish the Windows wallet
+
+**Date:** 2026-10-22 16:21:15 -0500  
+**Author:** BurritoCoinDev  
+**Full hash:** `a20095b2998a1053c34f162d9752856270c2bdf9`
+
+Fix the Mine tab: mine on a quiet chain, republish the Windows wallet
+
+## `517de5e` — release: Windows wallet whose Mine tab mines on a quiet chain
+
+**Date:** 2026-10-22 21:20:01 +0000  
+**Author:** Claude  
+**Full hash:** `517de5e835fa052b665ae97956acfe1273a8e9f2`
+
+Republish contrib/release/burritocoin-qt-win64.exe, cross-built from
+f096336 by Actions run 39851655047, with its new SHA256 on
+/mine-windows#verify in this same commit. The build was verified: PE32+
+x86-64 GUI, self-reports v0.21.4.0-f096336, carries the new Mine tab
+messages, and its compiled-in fixed seed is the Oracle node.
+
+/mine-windows:
+- drops the maxtipage workaround; no config files any more;
+- Step 4 explains the two refusal messages and tells anyone with an older
+  download to delete it and fetch the new one (the same file name, or the
+  browser saves "(1).exe" and they keep running the old build);
+- the FAQ covers both messages and how to ban a peer whose Starting Block
+  is higher than the explorer's;
+- "below" references that pointed at an item above are fixed.
+
+/spec says the Mine tab no longer has getblocktemplate's IBD check, and
+describes IBD correctly: it lasts from startup until a block under 24
+hours old arrives. HANDOFF §7 item 4 is marked done. CLAUDE.md records the
+gate's rule and the signals it must not use. contrib/release/README.md
+names the source commit and run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `f096336` — qt: count inbound peers in the Mine tab gate
+
+**Date:** 2026-10-22 20:45:47 +0000  
+**Author:** Claude  
+**Full hash:** `f096336b52980887c22240fa40b846e0195db6ce`
+
+A reachable wallet can be dialled by the seed. Once it is, the wallet
+never dials the seed back, because AlreadyConnectedToAddress() matches an
+inbound connection by IP. With inbound peers ignored, that wallet reported
+"Not connected" for as long as the seed's connection lasted. If it also had
+an outbound peer that was behind, it judged itself against that peer alone
+and could mine on a stale tip.
+
+Count every peer that has finished its handshake, in either direction. The
+"Not connected" message now agrees with the network icon too. The cost is
+that a stranger's announced height counts as well as one we chose. That is
+the same accepted limit, a refusal rather than a stale-chain block, with
+the same remedy. Also correct the doc comment's remedy for that limit: on
+a network this small a restart may meet the same peer again, so the fix
+is to ban it from the Peers window, which shows each peer's Starting
+Block.
+
+Live regtest check: a node whose only peer is inbound now gets a verdict
+instead of NO_PEERS. It is READY once that peer announced its height, and
+SYNCING while the peer had announced only 0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `0802d72` — qt: gate the Mine tab on announced peer heights only
+
+**Date:** 2026-10-22 20:29:22 +0000  
+**Author:** Claude  
+**Full hash:** `0802d725b1b0fb0617ba4dc9f47c223e9b42a874`
+
+Second review of the gate found two more ways it could stop every wallet
+mining after one bad block, and one way it could mine on a stale tip.
+
+- Peers' shown heights (nSyncHeight). Compact-block relay forwards a block
+  once its header and context checks pass, before ConnectBlock, and does
+  not punish the relayer when the block then fails. A peer's best known
+  block can therefore be one every node has rejected, and the gate would
+  read it as "behind" until the peer announced something newer.
+- The best-header test (removed in the previous commit) had the same
+  problem. InvalidChainFound does rewind pindexBestHeader for ConnectBlock
+  failures, which corrects the previous commit's "never rewound". But
+  blocks that fail earlier, and headers whose block never arrives, are
+  not rewound.
+- The 20-minute expiry on announced heights. On a quiet chain every other
+  wallet is in IBD and ignores getheaders, so a wallet that is really
+  behind may never receive the headers that would prove it. Once the
+  timer ran out, it could mine on its stale tip.
+
+What's left is the simplest rule. A peer's height is the one it announced
+in its version message, which is its own validated tip when the
+connection opened. Mining is allowed when there is an outbound peer,
+some peer announced more than 0, and our tip is at least as high as
+every announcement. Peers that haven't finished the handshake
+(nStartingHeight -1) don't count as connections. The accepted limit: a
+peer announcing a height it doesn't have blocks mining while it stays
+connected. That is a peer we chose, the failure is a refusal rather than
+a stale-chain block, and a restart picks new peers.
+
+Rerun with a throwaway RPC wrapper on two regtest nodes, as before: READY
+on a 3-day-quiet chain while initialblockdownload=true; SYNCING when
+rolled back below the peer's announced height; READY with an orphan header
+above the tip, also after a restart; NO_PEERS with the peer stopped.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `0c92e14` — qt: drop the Mine tab's header check, bound trust in announced heights
+
+**Date:** 2026-10-22 20:04:20 +0000  
+**Author:** Claude  
+**Full hash:** `0c92e14720cec8f1f957dd44d58fba3d92b7de1a`
+
+Review of the new Mine tab gate turned up two ways it could refuse to mine
+for good.
+
+The best-header test: pindexBestHeader is never rewound when a block turns
+out invalid, and a header can arrive without its block ever following. Both
+are cheap on a chain this small, and the first needs no attacker at all
+(one bad block from a misconfigured miner is enough). Either one left every
+wallet that saw the header saying "still syncing" until restart, and a
+withheld header survives a restart. Reproduced on regtest: after
+submitheader of a block the node never receives, the old gate refused and
+kept refusing across a restart. Drop the test. A peer that really has
+blocks we lack shows them as headers, which the peer test already covers,
+and a peer that withholds them is disconnected for stalling.
+
+Announced heights: a peer's version-message height was believed for the
+whole connection, so one outbound peer announcing a made-up height could
+block mining indefinitely. Now it is believed on its own only for the first
+20 minutes of a connection (longer than the 15-minute headers-sync
+timeout). After that it counts only up to headers this node has seen. A
+fresh node still can't mine before its first headers arrive, and a synced
+node on a quiet chain still can.
+
+Move the peer collection out of the Qt code into CheckMiningReadiness()
+(node/miningreadiness.cpp), so the code the Mine tab runs can be exercised
+on live nodes. A throwaway RPC wrapper on two regtest nodes returned READY
+on a 3-day-quiet chain while initialblockdownload was true. It returned
+SYNCING when rolled back below the peer, READY with an orphan header above
+the tip (also after a restart), and NO_PEERS once the peer stopped. Unit
+tests cover each rule, including the 20-minute boundary.
+
+The "not connected" message now says "yet" and "connects to it", since
+inbound-only connections don't count.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `e8bc89c` — qt: describe the Mine tab gate correctly in miningutil.h
+
+**Date:** 2026-10-22 19:36:42 +0000  
+**Author:** Claude  
+**Full hash:** `e8bc89cc2d352329e6edcb985e576e3295839612`
+
+The header comment still said CaptureNodeHandles refuses during initial
+block download. It now refuses when the node isn't started, has no outbound
+peer, or is behind; point at AssessMiningReadiness for the details.
+Comment only, so the Windows build from the previous commit is unaffected.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `bd5ea02` — qt: let the Mine tab mine on a quiet chain
+
+**Date:** 2026-10-22 19:09:39 +0000  
+**Author:** Claude  
+**Full hash:** `bd5ea02a625542fe9ff2f3c5b62d81e68f032b42`
+
+The Mine tab, both the built-in CPU miner and the external-miner Stratum
+bridge, refused to start whenever node.isInitialBlockDownload() was true. IBD
+is also true whenever the newest block is more than -maxtipage old (24 hours
+by default). On a chain this small that happens every time nobody mines for a
+day, so after a quiet day a fully synced wallet refused to mine the one block
+that would end the quiet. The network sat frozen at height 10,578 for two
+months. The website had to tell users to add maxtipage to their config, which
+also switches the "don't mine before you've synced" safety off for good.
+
+Replace the IBD test with the question mining actually needs answered. The
+logic is a small pure function, AssessMiningReadiness() in
+node/miningreadiness.h, with unit tests. Mining is allowed when:
+- the node has at least one outbound peer, since without one it would mine a
+  private chain;
+- every known header has been connected as a block;
+- its tip is at least as high as its best outbound peer. A peer's height is
+  the larger of the height it announced in its version message and the best
+  block it has shown since. The announced height is needed because on a quiet
+  chain a synced node receives no new headers, so shown blocks alone could
+  never prove it caught up.
+A best peer height of 0 or less counts as still syncing, so a node that has
+only met other fresh nodes can't start mining from genesis. Inbound peers are
+ignored, because their announced heights are whatever a stranger claims.
+Test chains skip the peer checks, as getblocktemplate does.
+
+Refusals now say which problem it is ("not connected" vs "still syncing").
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `f7463ed` — Merge pull request #3: fix every mining guide, prominent Windows download
+
+**Date:** 2026-10-22 14:01:22 -0500  
+**Author:** BurritoCoinDev  
+**Full hash:** `f7463ed4e4a3f98e4eef05a531b5fca66d3fc22f`
+
+Every mining guide pointed stock cpuminer-opt at the node's RPC port, and the node refuses its work requests because it sends no "mweb" rule. Nobody could have mined by following the site. The guides now use the wallet's Mine tab (Windows) and the node's built-in miner (macOS/Linux), verified by running the Linux guide verbatim. Also: a prominent Windows download, build fixes for current Boost and distros, MWEB status corrected (activates at 24,192), and the docs record the 2026-10-22 server patch, seed fix and SSH key cleanup.
+
+## `44f6654` — docs: record the 2026-10-22 patch, the live seed fix, and the SSH key cleanup
+
+**Date:** 2026-10-22 18:59:40 +0000  
+**Author:** Claude  
+**Full hash:** `44f665490c662ce9e64f265b051584f76cf59c49`
+
+Confirmed on the Oracle box on 2026-10-22:
+- maxtipage=315360000 is in the seed's config, and after the restart the
+  explorer's node page reports "initialblockdownload": false. New nodes can
+  download the chain again. HANDOFF section 7 item 3 is done, and sections 1
+  and 3 now describe it as live.
+- Full apt upgrade plus reboot. The box now runs kernel 7.0.0-1013-oracle,
+  and all four units came back on their own (explorer, node page and an
+  ElectrumX-backed address lookup all checked from outside). PHP isn't
+  installed, so that month's PHP2Shell vulnerabilities don't apply. Item 11 is
+  done.
+- SSH: exactly two ed25519 keys are authorized, one per computer the project
+  lead uses, and both are proven by a direct login with no bastion session
+  open. The August RSA key, whose private half nobody could find, is removed.
+  Item 2 is done.
+
+It also records how the September key was lost, so it can't happen again. The
+bastion appends its temporary key at the end of authorized_keys, under an
+#ocid1.bastionsession marker and with no trailing newline, and removes it when
+the session ends. The September "append if not already present" found the
+bastion's copy and added nothing, so the key vanished with the session. A
+plain >> append glues onto the bastion's line instead. Recovery step 4 now puts
+the permanent copy at the top of the file under its own comment, then checks
+it with ssh-keygen -lf. That snippet was tested against a file shaped like the
+bastion leaves it, including the bastion's own cleanup afterwards.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `3d490c6` — review fixes: the apt line failed on current distros, MWEB activation is height-forced
+
+**Date:** 2026-09-24 01:03:23 +0000  
+**Author:** Claude  
+**Full hash:** `3d490c64bc40a35b5603dec41f26a92bb274fcd5`
+
+The final review of the guide rewrite found 20 issues that its skeptics
+confirmed. The fixes, most serious first:
+
+- The Linux apt line asked for libdb++-dev, which no longer exists on Ubuntu
+  25.10/26.04 or Debian 13. apt then refuses the entire transaction. Checked
+  against packages.ubuntu.com and packages.debian.org. libdb5.3++-dev exists on
+  Ubuntu 24.04 and 26.04 and on Debian 13, and on 24.04 it was already what
+  libdb++-dev pulled in, so the verified build is unchanged. The new line
+  dry-runs cleanly on 24.04. The same name is fixed in spec.html, the runbook
+  and doc/build-unix.md.
+- MWEB activation is decided by block height, not by miners. It is a
+  height-based BIP8 deployment, and src/versionbits.cpp sends those to
+  LOCKED_IN (not FAILED) at the timeout. So it locks in at 16,128 and
+  activates at 24,192 whatever is signalled. The homepage, spec, CLAUDE.md and
+  HANDOFF now say so, and HANDOFF's open MWEB-enforcement item gains that
+  deadline.
+- Windows: on a quiet chain the sync notice never shows "0 blocks left". It
+  reads "Unknown. Syncing Headers (…%)", and the status bar says the same
+  (src/qt/modaloverlay.cpp), so the troubleshooting sent synced users to
+  firewall checks. Both now use the Information window's height vs the
+  explorer.
+- Windows: added a "block height stays at 0" entry. The "no config files"
+  promise is qualified. The maxtipage workaround now says the setting persists.
+- The homepage FAQ still said standard mining software works.
+- The Linux guide's setup.sh aside set up a second, conflicting node with an
+  RPC password on the same ports, so it's removed. The loadwallet command is
+  complete. "[]" is described as it prints, over two lines. The Raspberry Pi
+  advice now covers memory.
+- Docs: HANDOFF said the seed "runs" with maxtipage, and it doesn't yet. The
+  runbook's Phase 4 gains --with-boost-system=no, says to add maxtipage only
+  after the node has synced, and no longer re-syncs "from the Linode". Phase 7
+  separates the closed vps-mining decision from the open premine item.
+  HANDOFF's verification claims now list what was and wasn't executed end to
+  end.
+
+All nine pages still render with no horizontal overflow at 320/360/390/1280 px,
+and every #anchor resolves.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `9049071` — docs: record the stale-seed problem, fix review findings, correct MWEB status
+
+**Date:** 2026-09-24 00:30:43 +0000  
+**Author:** Claude  
+**Full hash:** `9049071486b02e2e9c2ea33d5ce017978d92df9d`
+
+The seed can't serve the chain once it goes quiet. With no block for 24 hours
+the seed considers itself still syncing, and a node in that state ignores
+getheaders from peers (src/net_processing.cpp), so no new wallet on any OS can
+download the chain. This is the state since mining stopped in August.
+Reproduced with two regtest nodes: a fresh node stays at 0 blocks against a
+stale seed, and syncs in seconds once the seed runs with
+-maxtipage=315360000. contrib/oracle/burritocoin.conf.example now carries
+that line, with the reasoning. HANDOFF.md section 3 explains it, and section 7
+tracks applying it to the live seed.
+
+MWEB status corrected. CLAUDE.md said MWEB was active from height 1 on mainnet;
+it is a BIP8 deployment that getblockchaininfo reports as `started`, not
+active. That line misled at least one audit. CLAUDE.md also now records that
+getblocktemplate demands the mweb rule unconditionally, so cpuminer-against-RPC
+must not be documented as a mining method.
+
+Fixes from the review of the previous docs commit:
+- The runbook's Phase 4 cloned as one user and cd'd into another's home, built
+  with --disable-wallet (which the same doc says doesn't compile), and omitted
+  disablewallet=1. It is now the verified system-library build and points at
+  the conf example.
+- Phase 7's status overstated step 3; vps-mining was abandoned and there is
+  still no offline copy.
+- The "run update-changelog.sh" advice silently deletes entries in a shallow
+  clone. The script now refuses to run there.
+- HANDOFF gains the history-rewrite paragraph its cross-reference promised.
+  Every pre-rewrite commit hash in HANDOFF and CLAUDE.md is remapped to its
+  post-rewrite value, matched 1:1 by subject.
+- Stale height (385 -> 10,578) and "continuous block production" removed. The
+  preamble now says where secrets really live, and the unaccounted-for original
+  SSH key is a pending item with a removal step in the recovery procedure.
+- HANDOFF section 8 warns that pre-rewrite clones, including the Oracle box's
+  own checkout, can't fast-forward.
+
+New pending items: the Mine tab's quiet-chain gate (needs a code change and a
+wallet rebuild), making configure work on Boost 1.89+ without a flag, and the
+stale macOS build tooling.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `ee1ac0b` — website: fix every mining guide — stock cpuminer can't mine BurritoCoin
+
+**Date:** 2026-09-24 00:30:43 +0000  
+**Author:** Claude  
+**Full hash:** `ee1ac0bf699a510f2025a92ca12d7f8a0c56a1fc`
+
+Checking every instruction page again turned up that none of the mining
+guides could have worked for anyone.
+
+The core problem: all three guides told people to point cpuminer-opt at the
+node's RPC port. The node demands `"rules": ["segwit","mweb"]` from
+getblocktemplate unconditionally (src/rpc/mining.cpp), and cpuminer-opt, up
+to its latest release 26.1, sends only ["segwit"] (cpu-miner.c:1500). Every
+request is refused with error -8. Replaying cpuminer's exact request against
+a node confirmed it; the guide's command produced zero blocks. The chain was
+actually mined with a generatetoaddress loop, and the Windows wallet ships
+its own Mine tab.
+
+Windows (/mine-windows), the promoted path, rewritten around the wallet
+itself — download, verify, create and encrypt a wallet via the first-run
+dialog, back up, check sync, press Start Mining. Every menu, button and label
+was taken from src/qt. No config file, no command line. Two traps are handled:
+- While nobody has mined for over a day, every node reports itself as still
+  syncing, and the Mine tab refuses to start (src/qt/miningutil.cpp). The page
+  says how to tell you really are synced (height vs the explorer) and gives
+  the maxtipage workaround via Settings > Options > Open Configuration File.
+- Browsers hold new unsigned .exe files as "not commonly downloaded".
+
+Linux (/mine-linux) and macOS (/mine-mac): the node's built-in miner in a
+loop, a two-line config with cookie auth instead of an RPC password, and
+fixes for things that were wrong regardless:
+- encryptwallet doesn't stop the node, so "restart it" failed with a lock error;
+- createwallet without load_on_startup left the wallet closed after every
+  restart;
+- the "wait until initialblockdownload is false" check can never pass on a
+  quiet chain;
+- getbalance hides immature coinbase, so successful miners saw 0.
+Every command in the Linux guide's Steps 2-5 was executed verbatim from the
+page's HTML and worked, including the mining loop and the macOS loop's
+quoting. The Linux build section ran end to end on a fresh Ubuntu 24.04.
+Build lines gain --with-boost-system=no for Ubuntu 26.04 / Fedora 44 /
+Homebrew; the macOS guide switches to Homebrew's berkeley-db@5 (the old
+install_db4.sh step fails on current macOS), adds the Apple Silicon PATH step
+and caffeinate, and is honest about Intel being Tier 3 in Homebrew.
+
+Also corrected:
+- /mine claimed any Scrypt miner works, and that ASICs can be pointed at the
+  RPC port.
+- /run-a-node called Windows a "WSL2 build" and told Mac/Linux users to
+  restart a GUI they don't have.
+- /spec's getblocktemplate error text was wrong, and it now explains the MWEB
+  template data and the quiet-chain refusal to integrators.
+- MWEB is not active on mainnet (BIP8, status "started" at 10,578), so claims
+  that blocks carry MWEB data, or that you can transact privately today, now
+  say "once it activates".
+- /wallets now says hardware wallets don't support BRTO yet, and gives the
+  real backup menus.
+- Links to the hash point at #verify.
+- On phones, anchor links no longer land under the wrapped sticky nav.
+
+All nine pages render with no horizontal overflow at 320/360/390/1280 px, and
+every #anchor link resolves.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `bb25c44` — wallet: build against Boost 1.85+, where copy_option was removed
+
+**Date:** 2026-09-24 00:30:43 +0000  
+**Author:** Claude  
+**Full hash:** `bb25c4417e6ecac4f21fb161fb1514047ae4e9a6`
+
+BerkeleyDatabase::Backup — the code behind `backupwallet` and the GUI's
+File > Backup Wallet — called fs::copy_file with
+fs::copy_option::overwrite_if_exists. Boost deprecated copy_option in 1.74
+in favour of copy_options and removed it in 1.85, so this file no longer
+compiles on the Boost that current systems ship: Ubuntu 26.04 and Fedora 44
+(1.90) and Homebrew (1.92). Ubuntu 24.04 (1.83) was unaffected, which is why
+nobody noticed.
+
+Use copy_options::overwrite_existing on Boost >= 1.74 and keep the old spelling
+below that.
+
+Tested on 2026-09-24:
+- Boost 1.83 (Ubuntu 24.04): full build, then backupwallet twice to the same
+  path on a regtest node — the second call exercises the overwrite. Both
+  succeed; 1.83 takes the new copy_options branch.
+- Boost 1.90 built from source: configure succeeds with --with-boost-system=no
+  (1.90 ships no libboost_system at all).
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `a17a3bd` — website: make the Windows wallet a real download, and stop phones scrolling sideways
+
+**Date:** 2026-09-23 23:35:22 +0000  
+**Author:** Claude  
+**Full hash:** `a17a3bdf870799096c9cf723064ae40128368ce3`
+
+The wallet download was a gold text link in the middle of a sentence, 80
+lines into /mine-windows. The project lead went looking for it specifically
+and still missed it, and the homepage didn't mention a download at all.
+
+- Homepage: "Download for Windows" is now the hero's primary button, and a
+  new #download section sits right after the hero with a proper button, the
+  file name, version and size, the SmartScreen note, and next steps. macOS
+  and Linux visitors are pointed at the build-from-source guides.
+- /mine-windows Step 1: the inline link becomes the same download button.
+  Step 2 gains an id (#verify) and is now "recommended" rather than
+  "optional", since checking the hash is the only integrity check an
+  unsigned binary gets.
+- The intro no longer says "download two zips"; that described an old
+  release zip. It's one exe and one miner zip now.
+
+The SHA256 still appears in exactly one place, /mine-windows#verify. The
+homepage links there instead of repeating it, so a rebuild can never leave
+two copies disagreeing, and the page telling users a good download is
+tampered.
+
+Mobile:
+- Inside a step card, three layers of padding wrapped "Download for Windows"
+  onto two ragged lines on a 390px phone. On narrow screens the button is
+  now full width with tighter padding: one line down to 360px, two centred
+  lines at 320px.
+- Long unbreakable tokens (a 64-hex hash, a %APPDATA% path, a bare GitHub
+  URL used as link text) pushed pages sideways. /spec scrolled horizontally
+  by 242px on a 390px iPhone, and /mine-windows by 5px at 360px. That was
+  already the case on master. `overflow-wrap: anywhere` on inline code and
+  on links in sections lets such tokens break only when they would overflow.
+
+Checked by rendering all nine pages in Chromium at 320, 360, 390 and
+1280px: no horizontal overflow anywhere, and the download label is one line
+at 360px and up.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `047ef2f` — docs: record the cutover loose ends, the new SSH access path, and the Run Command trap
+
+**Date:** 2026-09-23 23:35:22 +0000  
+**Author:** Claude  
+**Full hash:** `047ef2f84e6688f4c4acbeb4e7a8ec81d59dc1ed`
+
+Operational work on 2026-09-22 changed facts the handoff docs asserted.
+
+Closed out:
+- The stale seed.burritoco.in A record for the retired Linode was deleted;
+  the name now resolves to the Oracle host only. The runbook's Phase 7 gains
+  a status record, including that step 1 was missed at cutover and left the
+  dead address in DNS for a month, and the lesson from it.
+- The parallel-run `addnode=50.116.17.170:9227` was removed from the Oracle
+  node's config. The Phase 4 example config no longer carries it, and says
+  not to re-add it: that IP belongs to an unrelated customer now.
+- burritocoind.service had been edited on disk without a daemon-reload, so
+  systemd was running a stale definition. Reloaded; the keys that matter
+  were checked against contrib/oracle/burritocoind.service.
+
+Access and recovery (HANDOFF.md section 3, summarised in CLAUDE.md):
+- The original SSH key wasn't on hand, so a new ed25519 key
+  (`burritocoin-oracle`) was installed through an OCI Bastion managed SSH
+  session. The bastion stays as the break-glass path; the procedure is
+  written down, including appending the key to authorized_keys so access
+  outlives the 3-hour session.
+- The console's Run Command panel never executes anything on this instance:
+  its Oracle Cloud Agent has no Run Command plugin. Recorded so nobody
+  spends another hour on it.
+- Stated plainly that whoever controls the Oracle Cloud account can get a
+  shell on the box.
+
+Stale claims corrected along the way:
+- CLAUDE.md said the user pushes upstream from a VPS. There is no VPS.
+- HANDOFF.md's header predated the migration and pointed at a VPS.
+- It claimed CHANGELOG.md is always in sync via a post-commit hook, but the
+  hook only exists where someone installed it, and it once lagged two months.
+- Pending task 1 still asked for a restore test that was done in August;
+  task 6 duplicated task 1's remaining work and is merged into it.
+- Task 2 said no binaries existed; the Windows wallet is now built by CI.
+- The runbook's Phase 4 used /home/burrito paths, but the unit file and the
+  box use /home/ubuntu, so a rebuild following it would have put the
+  config where the service never reads it.
+
+Also documents the 2026-08-28 history rewrite and the one-hash rule for the
+website download.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
+## `b5bb0e0` — changelog: regenerate for rewritten hashes, and stop the generator eating history
+
+**Date:** 2026-08-28 14:53:24 +0000  
+**Author:** Claude  
+**Full hash:** `b5bb0e0714f1836cb43ba3bc1ca95eb9797f8109`
+
+Every commit hash recorded in CHANGELOG.md was renumbered by the history
+rewrite, so the file needed regenerating. Doing that naively would have
+destroyed a large part of it.
+
+CHANGELOG.md held 205 entries, but only 55 describe commits reachable from
+master. The other 150 document commits that earlier history rewrites made
+unreachable from it. A plain regeneration writes the file from `git log`
+alone, so it would have silently dropped all 150.
+
+Of those 150, 85 do still exist on the long-lived branch
+claude/add-burritocoin-tests-1mPTk, which carries the upstream import and is
+26,927 commits ahead of master. The remaining 64 are not reachable from any
+ref at all -- for those, this file is the only surviving record. That branch
+is deliberately being kept, both as the archive for those 85 and because it
+holds no copy of the wallet binary, so it does not pin the blobs this
+rewrite removed.
+
+CHANGELOG.md now carries both: 141 regenerated entries with current hashes,
+followed by an "Archived history (pre-rewrite)" section holding the 150
+orphans verbatim. 291 entries total, nothing dropped.
+
+update-changelog.sh is taught the same rule so this cannot recur. It reads
+the existing file before overwriting and carries everything from the archive
+heading onward through untouched. Verified idempotent: two consecutive runs
+produce byte-identical output and all 150 archived entries survive both.
+
+A note at the top of the file explains that archived hashes are pre-rewrite
+and will not resolve, while the commit messages remain authoritative.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014ANBfHyobtDTZSSGZf5ZQs
+
 ## `b59f278` — release: restore the current Windows wallet after the history rewrite
 
 **Date:** 2026-08-28 14:49:52 +0000  

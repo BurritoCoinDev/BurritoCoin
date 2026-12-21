@@ -1,7 +1,7 @@
 # BurritoCoin Project — Handoff Document
 
-**Last updated:** 2026-11-05
-**Master tip when written:** `a20095b`
+**Last updated:** 2026-12-18
+**Master tip when written:** `273116e`
 
 This file documents only **public** information about the BurritoCoin project:
 network parameters, repository state, pending work, and operational notes that
@@ -13,7 +13,7 @@ the project lead — their password manager, their own machine, and the
 encrypted OneDrive wallet backup (§3, §4) — and in mode-`600` files on the
 production server.
 
-The intent is that any contributor (or any future Claude Code session)
+The intent is that any contributor (or any future AI coding session)
 landing fresh on this repository can read `HANDOFF.md` plus `CHANGELOG.md` and
 reconstruct enough context to be useful immediately, without needing to
 interview anyone or trawl through chat history. If you find this file out of
@@ -23,15 +23,20 @@ date, fix it — see the "How to use this document" section at the bottom.
 
 ## 1. Project status
 
-BurritoCoin's mainnet has been live since **2026-04-11**. On 2026-09-22 the
-chain tip was at block height **10,578** (`burritocoin-cli getblockcount` on
-the production node), and it is **not moving: nobody is mining.** Mining
-stopped when the Linode was retired, so the chain hasn't advanced since
-mid-August 2026, and difficulty stays frozen until someone mines again. Until
-then every node reports `initialblockdownload: true`, because its tip is more
-than 24 hours old — except the seed, which since 2026-10-22 runs with
-`maxtipage` so that it keeps serving the chain (§3). The flag clears across the
-network as soon as anyone finds a new block. There have been no
+BurritoCoin's mainnet has been live since **2026-04-11**. Mining stopped when
+the Linode was retired in mid-August 2026, and the chain sat at block
+**10,578** until 2026-11-05, when the project lead started mining from the
+Windows wallet's Mine tab. That ran the chain to block **11,320** (mined
+2026-12-02 02:03 UTC); as of 2026-12-18 **nothing has been mined since**, so
+the chain is quiet again. Difficulty is 0.00390625, set at the block 10,080
+retarget and 16× the protocol minimum; the retarget at block 12,096 will cut
+it by the maximum factor of 4, because blocks since 10,080 have come far
+slower than 2.5 minutes. A node
+started while the newest block is more than 24 hours old reports
+`initialblockdownload: true` until a fresh block arrives (one that was
+already running keeps `false`, because the flag latches). The seed is the
+exception: since 2026-10-22 it runs with `maxtipage`, so it keeps serving
+the chain regardless (§3). There have been no
 known reorgs deeper than a single block and no consensus incidents.
 
 The public-facing surface is:
@@ -54,11 +59,10 @@ The public-facing surface is:
   host; adding redundant seeds remains a deferred improvement.
 
 There is currently one production full node (see "Infrastructure") and an
-unknown but small number of community nodes. **No mining is running.** The
-miner previously ran on the retired Linode; it has not been re-established
-elsewhere, so the chain is not advancing until someone starts one. Difficulty
-freezes while mining is stopped, so resuming does not face an inflated
-target. No exchanges list BRTO yet; the listing path is described in the
+unknown but small number of community nodes. **Mining is intermittent:** the
+only known miner is the project lead's Windows wallet, and it was stopped as of
+2026-12-18. Difficulty freezes while mining is stopped, so resuming does not
+face an inflated target. No exchanges list BRTO yet; the listing path is described in the
 "Distribution path" section below.
 
 ---
@@ -276,7 +280,8 @@ one. What follows describes the wallets themselves and where they now live.
   not spend the coins, but a OneDrive *loss* is unrecoverable. A second
   offline copy is the outstanding action; see section 7.
 - **`vps-mining`** — held the coinbase outputs mined on the Linode
-  (roughly 1,500 BRTO), paid to
+  (about **51,000 BRTO** — 5,134 block rewards, per the explorer; older
+  notes said ~1,500, which was wrong), paid to
   `brto1q675hvplaa9udwt8uplvfv4cndt8z9x87sk324w`. **This wallet was
   deliberately abandoned** with the Linode rather than migrated: the balance
   was judged not worth the handling, and the coins are unrecoverable. The
@@ -288,8 +293,8 @@ manager. The node's **RPC credentials** are stored as an `rpcauth=` salted
 hash in `/home/ubuntu/.burritocoin/burritocoin.conf` (mode 600) — the
 plaintext is not recoverable from that file and is kept alongside it in
 `rpcpass.txt`, which ElectrumX and the explorer were configured from.
-The **Oracle SSH private key** (`burritocoin-oracle`, see §3) is held by the
-project lead; there is no password login on that box. None
+The two **Oracle SSH private keys** (§3) are held by the project lead, one on
+each of their computers; there is no password login on that box. None
 of these secrets appears in this file, in the repo, or in `CHANGELOG.md`.
 If you are a future contributor and you need access to any of them, you
 need to be the project lead or be vouched for by the project lead. No
@@ -305,10 +310,10 @@ For the full commit-by-commit history with verbatim commit-message bodies,
 read **`CHANGELOG.md`** in this directory. It is auto-generated from
 `git log` by `contrib/devtools/update-changelog.sh`. The post-commit hook
 from `contrib/devtools/install-hooks.sh` regenerates it automatically — but
-only in clones where someone ran that script, and Claude Code sessions
+only in clones where someone ran that script, and AI cloud sessions
 don't, so it can lag the tip (it once went two months stale). Regenerate it
 before relying on it, but only in a **full** clone. In a shallow one
-(`git rev-parse --is-shallow-repository` prints `true`; Claude Code sessions
+(`git rev-parse --is-shallow-repository` prints `true`; cloud agent sessions
 usually are) `git log` stops at the shallow boundary, so the script refuses
 to run rather than silently dropping most entries — `git fetch --unshallow`
 first. Its **Archived history (pre-rewrite)** section holds
@@ -325,7 +330,20 @@ commit's subject.
 
 Work since 2026-08 — the move off Linode and the rebuilt Windows wallet with
 its download buttons — is covered in §3, §7 and `doc/oracle-migration.md`
-rather than summarised here. The summary below predates it.
+rather than summarised here. Since PR #2 (2026-08-28), work has reached
+`master` through these pull requests, each merged with a merge commit; the
+only exceptions are two commits pushed straight to `master` right after that
+day's history rewrite. Earlier work was pushed to `master` directly.
+
+| PR | Merged | What it did |
+|---|---|---|
+| #2 | 2026-08-28 | Published the rebuilt Windows wallet; removed the dead Linode IP |
+| #3 | 2026-10-22 | Fixed every mining guide, made the Windows download prominent, built on current Boost |
+| #4 | 2026-10-22 | Mine tab mines on a quiet chain (`CheckMiningReadiness` replaces the IBD check); republished the Windows wallet |
+| #5 | 2026-11-06 | Mine tab pays each block to a fresh address; fixed a crash closing a wallet that is mining; corrected every page that said encrypting makes old backups useless; `depends/` fallback back to `bitcoincore.org/depends-sources`; rebuilt the Windows wallet |
+| #6 | 2026-11-06 | Added the Mine tab sources to the MSVC Qt project; documented the MSVC build as unsupported |
+
+The summary below predates all of that.
 
 What follows is a human-readable summary of the last ~15 commits at the
 time of writing (newest first); reach for `CHANGELOG.md` if you need the
@@ -420,7 +438,8 @@ window.
 ## 6. Distribution path
 
 Listing strategy is layered by realism. There is no point pursuing a
-high-tier listing today; the chain has about 10,600 blocks and nobody is mining it, no audited binaries,
+high-tier listing today; the chain has a little over 11,000 blocks and only
+intermittent mining by the project lead, no audited binaries,
 and no liquidity, so any major exchange would (correctly) decline.
 
 - **Tier 1 — first listings.** The realistic first listings are
@@ -494,7 +513,12 @@ issue; everything else can wait on it.
    The Windows wallet was rebuilt (Actions
    run `39851655047`) and republished, and `/mine-windows` no longer tells anyone
    to edit `burritocoin.conf`. Wallets downloaded before that still have the
-   old check. Linux and macOS users mine with `generatetoaddress`, which never
+   old check. Since 2026-11-06 (PR #5) each block the Mine tab finds pays a
+   fresh wallet address. A locked, encrypted wallet can only use the keys it
+   generated in advance (1,000 by default); after those it keeps mining to the
+   last address until Stop/Start asks for the passphrase. That was kept on
+   purpose in 2026-11 — `keypool=5000` in `burritocoin.conf` raises the limit
+   from the next unlock on. Linux and macOS users mine with `generatetoaddress`, which never
    had it.
 5. **HIGH — official release binaries: Windows done, Linux and macOS
    not.** `.github/workflows/build-windows.yml` cross-builds the Qt wallet
@@ -507,11 +531,12 @@ issue; everything else can wait on it.
    launch) and publishing binaries as GitHub Release assets instead of
    committing them (each committed rebuild adds ~35 MB to history).
 6. **HIGH — build the missing `burritocoin_scrypt` Python C-extension.**
-   A subset of the functional test suite under `test/functional/` needs
-   the Scrypt PoW callable from Python via a small C-extension. The
-   extension hasn't been built yet, so those tests are currently
-   skipped. Build it, wire it into the test runner, and turn the skips
-   into real assertions.
+   The functional test framework imports `burritocoin_scrypt`, a small
+   C-extension that makes the Scrypt PoW callable from Python, at module
+   level (`test/functional/test_framework/messages.py`). It doesn't exist
+   yet, so **every** functional test currently fails at import with
+   `ModuleNotFoundError` — that is not a regression. Write it, wire it into
+   the build and the test runner, and get the suite passing.
 7. **MEDIUM — add security headers.** Neither surface sets
    `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`,
    `Referrer-Policy`, or a basic `Content-Security-Policy`. These now live in
@@ -525,11 +550,12 @@ issue; everything else can wait on it.
    final. Resolve and document the decision. There is a deadline: the
    deployment is height-based with forced lock-in, so MWEB activates at
    block 24,192 whatever miners signal.
-9. **LOW — three inflected `satoshi` stragglers in Finnish/Slovenian
-   `.ts` files.** Inflected forms (`satoshia`, `satoshin`,
-   `satoshijev`, `satošijev`) didn't match the `\b`-bounded regex used
-   in commit `5576f7c` and need a native speaker to retranslate
-   properly to the corresponding inflected forms of `burrioshi`.
+9. **LOW — leftover `satoshi` forms in four `.ts` files.** The
+   `\b`-bounded, lower-case regex in commit `5576f7c` missed inflected and
+   capitalised forms: Slovenian `satoši(jev)`, Croatian `satoši(ja)` and
+   `satošija`, Lithuanian `satošių`, and German `Satoshi(s)`/`Satoshis`
+   (`src/qt/locale/burritocoin_{sl,hr,lt,de}.ts`). They need a native
+   speaker to pick the matching forms of `burrioshi`.
 10. **LOW — six `BRTO-TODO` markers in `src/chainparams.cpp`.** These
    are minor parameter-comment cleanups left behind by the rebrand.
    Walk through them and decide for each whether to clarify or
@@ -599,12 +625,44 @@ The Oracle box's own checkout, `/home/ubuntu/BurritoCoin`, was cloned on
 again.
 
 **Website deploy** — there is no deploy step. Cloudflare Pages rebuilds
-`burritoco.in` from `website/` on every push to `master`, normally within a
-minute:
+`burritoco.in` from `website/` whenever `master` changes, normally within a
+minute. Every other pushed branch gets a preview deployment on
+`burritocoin.pages.dev` (the PR's "Cloudflare Pages" check links to it), so
+check website changes there before merging. Changes reach `master` only
+through a merged PR, merged with a merge commit; don't push to `master`
+directly.
 
-```
-git push origin master        # that is the whole deploy
-```
+**Releasing the Windows wallet.** The site's download buttons serve
+`contrib/release/burritocoin-qt-win64.exe` from `raw/master/`, so replacing
+that file republishes the wallet.
+
+1. Push the source changes to a branch on GitHub.
+2. GitHub → Actions → **Build Windows wallet** → Run workflow, on that
+   branch. It takes about 20–30 minutes; `depends/` rebuilds every time.
+3. Download the run's `burritocoin-qt-win64` artifact and unzip it. Its
+   SHA256 must match the one in the run summary.
+4. Replace `contrib/release/burritocoin-qt-win64.exe` with it. In the same
+   commit, update:
+   - the hash in `website/mine-windows.html` (`#verify`, the "Verify the
+     download" step under Step 1) — the only copy on the site;
+   - the version string (`v0.21.4.0-<commit>`), source commit, Actions run
+     ID (the long number in the run's URL, not its `#N`) and date in
+     `contrib/release/README.md`;
+   - the run ID and date in §7, "official release binaries".
+5. Stage with `git add -f contrib/release/`. The folder is gitignored
+   although its files are tracked, so a plain `git add` prints an "ignored"
+   hint and exits non-zero. Check that `git show --stat` lists the exe.
+6. Open a PR and merge it with **Create a merge commit**. Never squash or
+   rebase: the commit the exe reports in Help → About has to stay in
+   `master`'s history.
+7. Check live: `/mine-windows` shows the new hash, and the download hashes
+   to it.
+
+Steps 2 and 3 need GitHub Actions access, in a browser or through the API.
+An assistant that can only open pull requests hands them to the project
+lead. Each committed rebuild adds a ~35 MB file (3–16 MB compressed) to git
+history for good, which is why moving binaries to GitHub Releases is on the
+list.
 
 ---
 
@@ -613,6 +671,11 @@ git push origin master        # that is the whole deploy
 The following files are the supporting documents a contributor will need;
 read them alongside this handoff.
 
+- `AGENTS.md` — standing rules for AI coding agents (Codex reads it
+  directly; `CLAUDE.md` imports it), including the known false positives.
+- `CHATGPT-HANDOFF.md` — the 2026-12 brief for moving the project's AI
+  assistant from Claude to ChatGPT: working conventions, release procedure,
+  Claude-specific leftovers, and a starter prompt.
 - `CHANGELOG.md` — full commit-by-commit history, auto-generated from
   `git log` by `contrib/devtools/update-changelog.sh` (it can lag; see §5).
 - `README.md` — top-level repository overview.
@@ -622,8 +685,10 @@ read them alongside this handoff.
 - `doc/burritocoin-conf.md` — reference for `burritocoin.conf`.
 - `doc/build-*.md` — per-platform build instructions
   (`build-unix.md`, `build-osx.md`, `build-windows.md`, etc.).
-- `doc/release-process.md` — the release-engineering procedure,
-  including `depends/` and notarization.
+- `doc/release-process.md` — the inherited Bitcoin/Litecoin Gitian release
+  process (release branches, gitian signers, notarization). **Not in use
+  yet**; the Windows wallet is released as described in §8, "Releasing the
+  Windows wallet".
 - `doc/bips.md` — list of BIPs supported and their activation status.
 - `website/spec.html` — the public integrator-facing spec page (also
   served at `burritoco.in/spec`).

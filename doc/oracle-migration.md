@@ -19,8 +19,10 @@ deleted on 2026-08-19 without waiting for mining to move, a deliberate call
 once it was established that stopping mining is safe and reversible —
 difficulty freezes rather than drifting up, so resuming later does not face
 an inflated target. The `vps-mining` wallet was abandoned with the box; its
-balance (~1,500 BRTO) was judged not worth the handling. **No mining is
-running, so the chain is not advancing.** The premine was verified first by
+balance was judged not worth the handling. (This line said ~1,500 BRTO; the
+explorer shows about 51,000 — 5,134 block rewards — at its payout address.)
+Nothing was mined from mid-August until 2026-11-05; `HANDOFF.md` §1 has the
+chain's current state. The premine was verified first by
 opening the OneDrive backup in a fresh Qt wallet and confirming the balance.
 
 The Linode runs four services; **three** of them move. `burritocoind`
